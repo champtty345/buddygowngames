@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>BuddyGownGames</title>
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(135deg, #E1FEFE, #E3EBFD, #E7DCFC, #E0C7EE, #F8D5F8, #E0E0F3, #D4D2F2, #DBCDE3, #E5D0E2, #F5E8F7);
+}
+
+/* ดาวตก */
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0.8;
+  animation: fall linear infinite;
+}
+@keyframes fall {
+  0% { transform: translateY(-10px) translateX(0); opacity: 0.8; }
+  100% { transform: translateY(110vh) translateX(50px); opacity: 0; }
+}
+
+/* หน้าต่างข้อมูล */
+.stage {
+  display: none;
+  max-width: 500px;
+  margin: 20px auto;
+  padding: 20px;
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  background: rgba(255,255,255,0.85);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+.stage.active { display: block; }
+
+/* กล่องข้อมูลหลายสี */
+.box {
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 10px;
+  color: #333;
+  font-weight: bold;
+}
+.box:nth-child(3n+1){ background: #E1FEFE; }
+.box:nth-child(3n+2){ background: #E3EBFD; }
+.box:nth-child(3n+3){ background: #E7DCFC; }
+
+/* อินพุตและปุ่ม */
+input {
+  width: calc(100% - 24px);
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+button {
+  padding: 10px 16px;
+  margin: 5px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  background: #5C0071;
+  color: #fff;
+  transition: 0.3s;
+}
+button:hover {
+  background: #7B1FA2;
+}
+h1, h2 {
+  text-align: center;
+  color: #5C0071;
+}
+</style>
+</head>
+<body>
+
+<h1>🔮Buddy Gown Games🥼</h1>
+
+<!-- หน้า 1 -->
+<div id="s1" class="stage active">
+  <h2>📁กรอกรหัสนิสิต🔍</h2>
+  <input id="code" placeholder="ใส่รหัสนิสิต...">
+  <button onclick="search()">ถัดไป</button>
+</div>
+
+<!-- หน้า 2 -->
+<div id="s2" class="stage">
+  <h2>👩🏻‍⚕️ข้อมูลตัวเอง🧑🏻‍⚕️</h2>
+  <div id="me"></div>
+  <button onclick="go(1)">ย้อนกลับ</button>
+  <button onclick="go(3)">ถัดไป</button>
+</div>
+
+<!-- หน้า 3 -->
+<div id="s3" class="stage">
+  <h2>🧩คำใบ้ Buddy🔐</h2>
+  <div id="hints"></div>
+  <button onclick="go(2)">ย้อนกลับ</button>
+  <button onclick="go(4)">ถัดไป</button>
+</div>
+
+<!-- หน้า 4 -->
+<div id="s4" class="stage">
+  <h2>👩🏻‍🤝‍👨🏼เฉลย Buddy💒</h2>
+  <div id="buddy"></div>
+  <button onclick="go(3)">ย้อนกลับ</button>
+  <button onclick="go(1)">เริ่มใหม่</button>
+</div>
+
+<script>
+// ===== ฐานข้อมูลตัวอย่าง 8 คน / 4 คู่ =====
+const DATA = {
+"6732044037":{me:{fullname:"ศุภกร สว่างศรี",nickname:"เเชมป์เปี้ยน",faculty:"สหเวชศาสตร์",year:"2",ig:"chxxp03"},hints:{h1:"เฮดฝ่าย",h2:"หลายสาขา",h3:"ชัยชนะ",special:"เฮดกิดกำ"},buddyCode:"6832003437"},
+"6732042837":{me:{fullname:"วิรัลพัชร ธิมา",nickname:"พัชร",faculty:"สหเวชศาสตร์",year:"2",ig:"p._.chry"},hints:{h1:"ทำอาหาร",h2:"หลายสาขา",h3:"ลม",special:"ดาวตต"},buddyCode:"6732044037"},
+"6730093437":{me:{fullname:"วิชชากร จิตรศิลป์ฉายากุล",nickname:"เมืองกาน",faculty:"สหเวชศาสตร์",year:"2",ig:"lbppkdi"},hints:{h1:"อ้วนมาก",h2:"หลายสาขา",h3:"ชื่อจังหวัด",special:"สะพานข้ามเเม่น้ำเเคว"},buddyCode:"6732042837"},
+"6732031937":{me:{fullname:"ภัทรพร คูศรีเทพประทาน",nickname:"โอทู",faculty:"สหเวชศาสตร์",year:"2",ig:"o_otwo_o"},hints:{h1:"เคมี",h2:"หลายสาขา",h3:"ขาดจะตาย",special:"o2"},buddyCode:"6730093437"},
+"6832002837":{me:{fullname:"กฤษฏิ์ มาบุญคง",nickname:"พีช",faculty:"สหเวชศาสตร์",year:"1",ig:"fouthcaeq"},hints:{h1:"ผลไม้",h2:"หลายสาขา",h3:"สีส้มชมพู",special:"เจ้าของโปเตโต้คอนเน่อ"},buddyCode:"6732031937"},
+"6831021537":{me:{fullname:"ไดกิ โอกาวาระ",nickname:"ไดกิ",faculty:"สหเวชศาสตร์",year:"1",ig:"mynameis._.bigtree"},hints:{h1:"เเดนปลาดิบ",h2:"หลายสาขา",h3:"อะริกาโต้",special:"ไดโนเสาร์"},buddyCode:"6832002837"},
+"6732007937":{me:{fullname:"ณัฐกมล เรืองศักดิ์เดชา",nickname:"โอม",faculty:"สหเวชศาสตร์",year:"2",ig:"ohm_26548"},hints:{h1:"เพลงเเรป",h2:"หลายสาขา",h3:"ชื่อเเรปเปอร์",special:"อีกี้มันเป็นสก้อย"},buddyCode:"6831021537"},
+"6832003437":{me:{fullname:"กันตพิชญ์ ลีลานันทกิจ",nickname:"กันต์",faculty:"สหเวชศาสตร์",year:"1",ig:"kantapitch._"},hints:{h1:"อาวุธ",h2:"หลายสาขา",h3:"ปั้งๆๆๆ",special:"ชื่ออาวุธสุดฮิต"},buddyCode:"6732007937"}
+};
+// =====================
+
+function search(){
+  const code = document.getElementById("code").value.trim();
+  const d = DATA[code];
+  if(!d){alert("ไม่พบรหัส"); return;}
+
+  // ข้อมูลตัวเอง
+  document.getElementById("me").innerHTML=`
+    <div class="box">ชื่อ-นามสกุล: ${d.me.fullname}</div>
+    <div class="box">ชื่อเล่น: ${d.me.nickname}</div>
+    <div class="box">คณะ: ${d.me.faculty}</div>
+    <div class="box">ชั้นปี: ${d.me.year}</div>
+    <div class="box">IG: ${d.me.ig}</div>
+  `;
+
+  // ดึง Buddy อัตโนมัติ
+  const buddyData = DATA[d.buddyCode];
+  if(!buddyData){alert("ไม่พบข้อมูล Buddy"); return;}
+
+  // คำใบ้ Buddy
+  document.getElementById("hints").innerHTML=`
+    <div class="box">คำใบ้ 1: ${buddyData.hints.h1}</div>
+    <div class="box">คำใบ้ 2: ${buddyData.hints.h2}</div>
+    <div class="box">คำใบ้ 3: ${buddyData.hints.h3}</div>
+    <div class="box">คำใบ้พิเศษ: ${buddyData.hints.special}</div>
+  `;
+
+  // เฉลย Buddy
+  document.getElementById("buddy").innerHTML=`
+    <div class="box">ชื่อ-นามสกุล: ${buddyData.me.fullname}</div>
+    <div class="box">ชื่อเล่น: ${buddyData.me.nickname}</div>
+    <div class="box">คณะ: ${buddyData.me.faculty}</div>
+    <div class="box">ชั้นปี: ${buddyData.me.year}</div>
+    <div class="box">IG: ${buddyData.me.ig}</div>
+  `;
+
+  go(2);
+}
+
+function go(n){
+  document.querySelectorAll(".stage").forEach(s=>s.classList.remove("active"));
+  document.getElementById("s"+n).classList.add("active");
+}
+
+// ===== สร้างดาวตก =====
+const starCount = 50;
+for(let i=0;i<starCount;i++){
+  const star = document.createElement("div");
+  star.className="star";
+  star.style.left = Math.random()*100+"vw";
+  star.style.width = star.style.height = (Math.random()*3+1)+"px";
+  star.style.animationDuration = (Math.random()*5+5)+"s";
+  star.style.animationDelay = Math.random()*5+"s";
+  document.body.appendChild(star);
+}
+</script>
+</body>
+</html>
